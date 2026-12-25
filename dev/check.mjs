@@ -10,6 +10,8 @@ const wrong = []
 const { version } = read('.claude-plugin/plugin.json'), server = read('.mcp.json').mcpServers.groovy
 if (server.headers['X-Groovy-Plugin'] !== version) wrong.push(`.mcp.json says ${server.headers['X-Groovy-Plugin']}, plugin.json says ${version}`)
 if (read('.grok-plugin/plugin.json').version !== version) wrong.push(`.grok-plugin/plugin.json says ${read('.grok-plugin/plugin.json').version}, .claude-plugin/plugin.json says ${version}`)
+// Reading a variable is a command, so the person would get a permission question for it.
+for (const skill of fs.readdirSync(path.join(plugin, 'skills'))) if (fs.readFileSync(path.join(plugin, 'skills', skill, 'SKILL.md'), 'utf8').includes('GROOVY_WORKER')) wrong.push(`the skill ${skill} tells Claude to look at a variable`)
 if (server.url !== 'https://www.gogroovy.ai/api/plugin/mcp') wrong.push('.mcp.json points somewhere else')
 
 const files = fs.readdirSync(home, { recursive: true, withFileTypes: true }).filter(f => f.isFile()).map(f => path.join(f.parentPath ?? f.path, f.name)).filter(f => !f.includes(`${path.sep}types${path.sep}claude-code`) && !f.startsWith(path.join(home, '.git') + path.sep))

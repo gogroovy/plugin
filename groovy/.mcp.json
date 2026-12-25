@@ -4,7 +4,7 @@
       "type": "http",
       "url": "https://www.gogroovy.ai/api/plugin/mcp",
       "headers": {
-        "X-Groovy-Plugin": "0.1.0",
+        "X-Groovy-Plugin": "0.1.1",
         "X-Groovy-Worker": "${GROOVY_WORKER:-}"
       }
     }

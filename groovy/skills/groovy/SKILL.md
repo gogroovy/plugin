@@ -12,7 +12,7 @@ This is the person's own Groovy, with everything it has in the Groovy app. It do
 ## When not to use it
 
 - The person did not ask for Groovy or for several workers. Do the work yourself.
-- You are one of Groovy's workers. If the environment variable `GROOVY_WORKER` is set, or your task says it comes from Groovy, never call these tools. Do your own part.
+- You are one of Groovy's workers: your task says it comes from Groovy. Do your own part and never call these tools. There is nothing to check first: Groovy refuses its own workers.
 
 ## Start a job
 
