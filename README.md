@@ -10,7 +10,11 @@ In Claude Code, type:
 /plugin install groovy --marketplace gogroovy/plugin
 ```
 
-Then press **Sign in** above the prompt. If you don't see it, type `/mcp`, choose groovy and sign in.
+Then press **Sign in** above the prompt. If you don't see it, type `/mcp`, choose groovy and sign in. To see it work, type `/groovy:test`.
+
+It's then also in the Code tab of the Claude app, in every new session on this computer.
+
+For chats and projects in Claude: open **Plugins**, press **Add**, then **Add custom connector**, and paste `https://www.gogroovy.ai/api/plugin/mcp`. Sign in to Groovy and press **Approve**.
 
 For Grok Build, type this in your terminal:
 

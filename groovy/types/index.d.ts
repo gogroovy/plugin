@@ -20,12 +20,16 @@ export type JobAsk = {
   id: string; question: string; choices: string[]; step?: string;
   /** False when only one of the choices is a valid answer, such as allowing a folder. */
   free: boolean;
+  /** Groovy wants to send, publish or delete something, and this is it. Only the person's own yes counts. `question` says the same in short,
+   * for plugins from before this was here. */
+  approve?: { what: string; details: string; /** The details go on after this. */ cut?: true; /** Things that wait after this one. */ more: number; /** All of it, on Groovy's page. */ link: string };
 };
 export type JobPause = {
   reason: "credits" | "plan" | "app_offline" | "update_app" | "sign_in" | "no_workers" | "problem"
     /** A cloud job costs money: somebody has to say yes on Groovy's own page. */
     | "approve_cloud" | "connect_github"
-    /** Groovy wants to send, publish or delete something, or needs an account. Only the person can do that, on Groovy's page. */
+    /** `connect_account`: Groovy needs an account. The job goes on by itself after that.
+     * `approve_action` is only how a job is saved. Whoever looks at it gets a question, `ask.approve`. */
     | "approve_action" | "connect_account";
   text: string;
   /** Opens one page directly. Absent when there is nothing to do in the browser. */

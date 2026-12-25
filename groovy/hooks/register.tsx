@@ -3,7 +3,7 @@ import type { EngineInterface, Register } from 'claude-code'
 import { draw } from './draw'
 import { call, isInside, read as readAnswer, TOOL } from './groovy'
 import type { Reply } from './groovy'
-import { begun, bring, closed, computer, guide, heard, isOver, lastJob, PANE, picture, put, show, startTest, stop, wake } from './live'
+import { begun, bring, closed, computer, guide, heard, isOver, lastJob, PANE, personSpoke, picture, put, readByClaude, show, startTest, stop, tooSoon, wake } from './live'
 import { onGithub } from './github'
 import { time } from './look'
 import type { SetupStatus } from '../types'
@@ -16,6 +16,11 @@ let worker: boolean | undefined
 let isPersonHere = false
 async function isWorker($: EngineInterface) { return (worker ??= !!(await $.env.get('GROOVY_WORKER').catch(() => undefined))) }
 async function skip($: EngineInterface) { return !isPersonHere || (await isWorker($)) }
+// Where the person's own messages come from. Notes from tasks, schedules, other sessions and plugins reach the conversation too.
+const THEIRS = ['composer', 'bridge', 'sdk', 'slack-ping', 'unclassified']
+const BESIDE = 110 // columns: from here on Claude Code puts a panel to the right of the conversation
+/** Where the steps are, when they aren't on the right. */
+const where = (at: { isFullscreen: boolean; columns: number } | undefined) => at?.isFullscreen && at.columns < BESIDE ? ' You see the steps above the prompt. Make this window wider and they move to the right.' : ''
 
 // ── Answers to commands: a line for the person, which Claude doesn't read ──
 const plain = (text: string, context?: string) => ({ text, isTextDisplayOnly: true as const, ...(context ? { context: [context] } : {}) })
@@ -71,12 +76,35 @@ export const register: Register = on => {
       + `Say in one short sentence that Groovy has it, then stop. Don’t call check_job${isInGroovy ? ' and don’t do the work yourself' : ', don’t do the work yourself and don’t change files in this folder meanwhile'}. The answer comes into this conversation by itself.`] }
   })
 
+  // Only the person's own yes sends, publishes or deletes something. Claude can't be faster than they are.
+  on('prompt.submit', async ($, e, next) => {
+    if (!e.isMeta && (!e.origin || THEIRS.includes(e.origin.kind))) personSpoke()
+    return next(e)
+  })
+  on('tool.call', { tool: 'AskUserQuestion' }, async ($, e, next) => {
+    const result = await next(e)
+    if (result.deny === undefined && !result.isError) personSpoke()
+    return result
+  })
+  on('tool.call', { tool: `${TOOL}check_job` }, async ($, e, next) => {
+    const result = await next(e)
+    if (next.origin.plugin !== 'groovy' && !result.isError) readByClaude(readAnswer(result.text ?? result.result)?.job)
+    return result
+  })
+  on('tool.call', { tool: `${TOOL}answer_question` }, async ($, e, next) => {
+    // The button above the prompt is the person themselves.
+    if (next.origin.plugin === 'groovy' || !isPersonHere) return next(e)
+    const wait = await tooSoon($, String((e as { question?: unknown }).question ?? ''))
+    return wait ? { deny: wait } : next(e)
+  })
+
   on('tool.call', { tool: [`${TOOL}answer_question`, `${TOOL}continue_job`, `${TOOL}stop_job`, `${TOOL}run_test`] }, async ($, e, next) => {
     const result = await next(e)
     // The plugin's own calls come through here too; it reads those itself.
     if (next.origin.plugin === 'groovy' || !isPersonHere || result.deny || result.isError || (await isWorker($))) return result
     const job = readAnswer(result.text ?? result.result)?.job
     if (!job) return result
+    readByClaude(job)
     if (e.tool === `${TOOL}run_test`) await begun($, job)
     else heard($, job)
     return result
@@ -106,14 +134,14 @@ export const register: Register = on => {
     await put($, job)
     await show($)
     if (isOver(job)) { await bring($, job); return plain(`Here is the last job, “${job.title}”.`) }
-    return plain(`Groovy is still on “${job.title}”, ${time(job.seconds)} so far.`)
+    return plain(`Groovy is still on “${job.title}”, ${time(job.seconds)} so far.${where(e.presentation)}`)
   })
 
   on('command.run', { command: 'groovy:test' }, async ($, e, next) => {
     if (await skip($)) return next(e)
     const r = await startTest($)
     if (!r.ok) return sorry($, r)
-    return plain('Groovy is running a first test. One worker writes a secret word and the others read it back.', 'The person started Groovy’s first test. They see it live. There is nothing for you to do.')
+    return plain(`Groovy is running a first test. One worker writes a secret word and the others read it back.${where(e.presentation)}`, 'The person started Groovy’s first test. They see it live. There is nothing for you to do.')
   })
 
   on('command.run', { command: 'groovy:stop' }, async ($, e, next) => {

@@ -1,7 +1,7 @@
 {
   "name": "groovy",
   "displayName": "Groovy",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Manage all your coding agents inside Claude. Groovy picks who does what between Claude, Codex and Grok, passes the context along, and keeps all the work in one workspace.",
   "author": {
     "name": "Groovy",

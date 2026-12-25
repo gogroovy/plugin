@@ -16,8 +16,8 @@ export const isStopping = atom({ plugin: 'groovy', key: 'isStopping' } as const,
 export const sending = atom({ plugin: 'groovy', key: 'sending' } as const, '')
 
 export const PANE = 'groovy'
-/** The person does these on Groovy's page, and the job then goes on by itself. Nothing here can say yes for them. */
-export const goesOnByItself = (job: JobView) => job.pause?.reason === 'approve_cloud' || job.pause?.reason === 'approve_action' || job.pause?.reason === 'connect_account'
+/** The person does these on Groovy's page, and the job then goes on by itself. */
+export const goesOnByItself = (job: JobView) => job.pause?.reason === 'approve_cloud' || job.pause?.reason === 'connect_account'
 export const isOver = (job: JobView) => job.state === 'done' || job.state === 'failed' || job.state === 'stopped'
 
 /** Everything a drawing needs. */
@@ -55,6 +55,24 @@ let noted = '' // what Claude was last told is needed
 let wakeUp = () => {}
 let answered = new Set<string>() // questions already answered from here
 let looking = false // one check of the setup at a time
+
+// ── A yes has to come from the person ──
+// Claude can pass it on, but only after they wrote something or picked an answer since they could see what it is about.
+const visible = new Map<string, number>() // when each thing that needs a yes was first here
+let moment = 0 // counts up, because two things can happen in the same millisecond
+let spoke = 0
+const saw = (id: string) => { if (!visible.has(id)) visible.set(id, ++moment) }
+export function personSpoke() { spoke = ++moment }
+/** Claude read a picture that asks for a yes, so it can show it in the conversation too. */
+export function readByClaude(job: JobView | null | undefined) { if (job?.ask?.approve) saw(job.ask.id) }
+/** Null when Claude may pass this answer on. Otherwise what it should do first. */
+export async function tooSoon($: EngineInterface, question: string): Promise<string | null> {
+  const ask = (await read($, seen))?.job.ask
+  if (ask?.id === question && ask.approve) saw(question)
+  const since = visible.get(question)
+  if (since === undefined || spoke > since) return null
+  return 'The person hasn’t answered this yet. Show them exactly what Groovy wants to do and end your turn. They can press a button above the prompt, or say yes or no in their next message. What they asked for before isn’t a yes.'
+}
 
 const key = () => `job:${root}`
 async function kept($: EngineInterface) { return (await $.store.get(key()).catch(() => null)) as Kept | null }
@@ -117,13 +135,15 @@ function notice($: EngineInterface, job: JobView) {
   const about = ask ? `ask:${ask.id}` : job.pause ? `pause:${job.id}:${job.pause.reason}${goesOnByItself(job) ? `:${job.pause.text}` : ''}` : ''
   if (about === noted) return
   noted = about
-  if (ask) {
+  if (ask?.approve) {
+    saw(ask.id)
+    tell($, `Groovy waits for the person’s own yes to this: “${ask.approve.what}”. They see exactly what it is above the prompt, with buttons for yes and no. `
+      + `If their next message is a clear yes or no to it, call answer_question with job ${job.id}, question ${ask.id} and “Yes, do it” or “No”. If they want it changed, answer “No: ” and what should be different. Never decide for them.`)
+  } else if (ask) {
     tell($, `Groovy is asking the person something above the prompt: “${ask.question}”${ask.choices.length ? ` (${ask.choices.join(' / ')})` : ''}. They can press a button. `
       + `If their next message answers it, call answer_question with job ${job.id}, question ${ask.id} and their answer. Don’t answer for them.`)
   } else if (job.pause?.reason === 'approve_cloud') {
     tell($, `Groovy waits for the person’s yes to the price of “${job.title}”. They see it above the prompt and answer on Groovy’s page. The job then starts by itself: call nothing, and don’t answer for them.`)
-  } else if (job.pause?.reason === 'approve_action') {
-    tell($, `“${job.title}”: ${job.pause.text} They see it above the prompt and decide on Groovy’s page. The job then goes on by itself: call nothing, and don’t answer for them.`)
   } else if (job.pause?.reason === 'connect_account') {
     tell($, `“${job.title}”: ${job.pause.text} The person does that on Groovy’s page, from the button above the prompt. The job then goes on by itself: call nothing, and don’t handle sign-ins for them.`)
   } else if (job.pause) {
@@ -224,9 +244,9 @@ async function send($: EngineInterface, what: string, tool: string, args: Record
 }
 export async function reply($: EngineInterface, job: JobView, choice: string) {
   if (!job.ask || (await read($, sending))) return
-  const { id, question } = job.ask
+  const { id, approve } = job.ask, question = approve?.what ?? job.ask.question
   const r = await send($, id, 'answer_question', { job: job.id, question: id, answer: choice })
-  if (r.ok) { answered.add(id); tell($, `The person answered Groovy’s question “${question}” with “${choice}”. There is nothing left for you to do about it.`) }
+  if (r.ok) { answered.add(id); tell($, `The person answered Groovy’s question “${question}” with “${choice}”${approve ? ' themselves, with a button' : ''}. There is nothing left for you to do about it.`) }
 }
 /** Claude passed an answer on by itself. */
 export function heard($: EngineInterface, job: JobView) { if (job.id === following) follow($, job.id, job) }

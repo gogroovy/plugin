@@ -16,3 +16,17 @@ export const time = (n: number) => {
   const two = (x: number) => String(x).padStart(2, '0')
   return h ? `${h}h ${two(m % 60)}m` : m ? `${m}m ${two(s % 60)}s` : `${s}s`
 }
+
+/** As much of a text as fits in some rows, and whether that is all of it. */
+export function fit(text: string, columns: number, rows: number): { text: string; isCut: boolean } {
+  const kept: string[] = []
+  let left = rows
+  const all = text.trim().split('\n')
+  for (const line of all) {
+    const takes = Math.max(1, Math.ceil([...line].length / columns))
+    if (takes > left) { if (left > 0) kept.push([...line].slice(0, left * columns - 1).join('')); return { text: kept.join('\n').trimEnd(), isCut: true } }
+    kept.push(line)
+    left -= takes
+  }
+  return { text: kept.join('\n'), isCut: false }
+}

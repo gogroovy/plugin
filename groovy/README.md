@@ -19,7 +19,7 @@ It's your own Groovy, with everything it has in the app. So it also works with w
 >
 > Connect my Gmail with Groovy and tell me who is waiting for an answer.
 
-Groovy reads and prepares things by itself. Before it sends, publishes or deletes something, or starts something that runs later, it waits for your yes on Groovy's page. Claude and Grok can't say yes for you. When it needs an account, such as Gmail, you connect it there too, and the job goes on.
+Groovy reads and prepares things by itself. Before it sends, publishes or deletes something, or starts something that runs later, it shows you exactly what, and waits for your yes. In Claude Code you press Yes or No above the prompt. Anywhere else you answer in the conversation, and Claude or Grok passes it on. When it needs an account, such as Gmail, you connect it on Groovy's page, and the job goes on.
 
 ## What you need
 
@@ -40,7 +40,7 @@ Groovy reads and prepares things by itself. Before it sends, publishes or delete
 
 Rules for one project go in a file called `GROOVY.md` in its folder.
 
-In Claude Code a panel beside your conversation shows every step. It needs a version that supports mods. In other versions everything works too, and Claude writes the steps in the conversation.
+In Claude Code a panel shows every step. In a window of at least 110 columns it's to the right of your conversation, in a smaller one it's above the prompt. It needs a version that supports mods. In other versions everything works too, and Claude writes the steps in the conversation.
 
 ## In Grok Build
 

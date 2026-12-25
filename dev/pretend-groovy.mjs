@@ -1,6 +1,6 @@
 // A pretend Groovy for trying the plugin on this computer. Nothing leaves it, no AI runs, no files change.
 //   node dev/pretend-groovy.mjs            then: node dev/point-at.mjs http://localhost:47811/api/plugin/mcp /tmp/groovy-local
-// Settings: PORT, SPEED (times real time), AUTH=1 (sign-in first), START (credits, app, plain), LOG (a file), LIFE (seconds),
+// Settings: PORT, SPEED (times real time), AUTH=1 (sign-in first), START (credits, app, plain, or yes: the test then wants to post a message), LOG (a file), LIFE (seconds),
 // OUT=15-28 (can't be reached between those seconds)
 import http from 'node:http'
 import fs from 'node:fs'
@@ -10,7 +10,7 @@ const PORT = Number(process.env.PORT || 47811), SPEED = Number(process.env.SPEED
 const log = (...a) => process.env.LOG && fs.appendFileSync(process.env.LOG, a.map(x => typeof x === 'string' ? x : JSON.stringify(x)).join(' ') + '\n')
 
 // ── Jobs: a list of moments in job seconds. The picture at any moment is worked out from the ones that passed. ──
-const S = (id, who, title) => ({ id, who, worker: { claude: 'Claude', codex: 'Codex', grok: 'Grok' }[who], title, state: 'next', seconds: 0, lines: [] })
+const S = (id, who, title) => ({ id, who, worker: { claude: 'Claude', codex: 'Codex', grok: 'Grok', groovy: 'Groovy' }[who], title, state: 'next', seconds: 0, lines: [] })
 const SCRIPTS = {
   job: { title: 'Add Google sign-in to my app', steps: [S('look', 'grok', 'Find what annoys people'), S('build', 'codex', 'Build the sign-in'), S('test', 'claude', 'Test it in 3 browsers')],
     who: 'Grok looks into it, Codex builds it, Claude tests it', end: 190, events: [
@@ -34,6 +34,12 @@ const SCRIPTS = {
     [38, 'done', 'codex', 'It says “mango”'], [46, 'done', 'grok', 'It says “mango”']],
     answer: '**Everything works.** Claude wrote a word, and Codex and Grok both read it back without being told what it was.\n\nWhat do you want to build first?',
     facts: ['Groovy app connected', '3 workers ready'] },
+  yes: { title: 'Tell the team we open at 7', steps: [S('read', 'groovy', 'Works in your Groovy'), S('send', 'groovy', 'Post in bakery-news'), S('mail', 'groovy', 'Send an email to Ben')], who: 'Groovy', end: 60, events: [
+    [2, 'plan'], [3, 'start', 'read'], [4, 'line', 'read', 'Preparing a message for a channel'], [8, 'done', 'read', 'Two things are ready'],
+    [10, 'start', 'send'], [11, 'ask', 'send', 'Post in bakery-news?\nWe open at 7 on Monday.', ['Yes, do it', 'No'], { what: 'Post in bakery-news', details: 'We open at 7 on Monday.', more: 1, link: `${HOME}/connect/claude/job?job=1` }], [14, 'done', 'send', 'Posted'],
+    [15, 'start', 'mail'], [16, 'ask', 'mail', 'Send an email to Ben?', ['Yes, do it', 'No'], { what: 'Send an email to Ben', details: `To: ben@example.com\nSubject: The order\n\n${Array.from({ length: 30 }, (_, i) => `Line ${i + 1} of the email. ${'It says a little more. '.repeat(i % 4)}`).join('\n')}`, more: 0, link: `${HOME}/connect/claude/job?job=1` }],
+    [20, 'done', 'mail', 'Sent']],
+    answer: 'It’s posted in bakery-news, and Ben has the email.', facts: ['Groovy used $0.02'] },
 }
 const jobs = new Map(), waiting = new Set()
 let rules = [{ id: 'r1', text: 'Use Codex for tests', worker: 'codex', work: 'tests' }], model = 'claude-sonnet-5-6', credits = process.env.START !== 'credits', tested = false
@@ -43,7 +49,7 @@ function make(kind, a) {
   const old = a.request_key && [...jobs.values()].find(j => j.key === a.request_key)
   if (old) return old
   const s = SCRIPTS[kind]
-  const j = { id: randomUUID(), key: a.request_key, kind, title: kind === 'test' ? s.title : a.request.split('\n')[0].slice(0, 70), folder: a.folder || '', at: 0, last: Date.now(), held: null, answers: {}, passed: new Set(), end: null }
+  const j = { id: randomUUID(), key: a.request_key, kind, title: kind !== 'job' ? s.title : a.request.split('\n')[0].slice(0, 70), folder: a.folder || '', at: 0, last: Date.now(), held: null, answers: {}, passed: new Set(), end: null }
   if (kind === 'job' && process.env.START === 'app') j.held = 'app'
   jobs.set(j.id, j); return j
 }
@@ -73,7 +79,7 @@ function view(j) {
     if (what === 'line') step.lines.push({ text: e[3], ...(e[4] === undefined ? {} : { add: e[4], del: e[5] }) })
     if (what === 'done') Object.assign(step, { state: 'done', result: e[3], seconds: Math.round(when - from[id]), ...(e[4] ? { note: e[4] } : {}), ...(e[5] ? { issue: true } : {}) })
     if (what === 'add') steps.push({ ...id, lines: [], added: true })
-    if (what === 'ask') { if (j.held === `ask:${i}`) { ask = { id: `q${i}`, question: e[3], choices: e[4], step: id, free: true }; step.state = 'problem' } else { choice = j.answers[i]; step.lines.push({ text: `You said: ${choice}` }) } }
+    if (what === 'ask') { if (j.held === `ask:${i}`) { ask = { id: `q${i}`, question: e[3], choices: e[4], step: id, free: !e[5], ...(e[5] ? { approve: e[5] } : {}) }; step.state = 'problem' } else { choice = j.answers[i]; step.lines.push({ text: `You said: ${choice}` }) } }
   }
   for (const x of steps) if (x.state === 'working' || x.state === 'problem') { x.seconds = Math.floor(at - from[x.id]); if (over === 'stopped') x.state = 'stopped' }
   if (j.held === 'credits') pause = { reason: 'credits', text: 'Your free credits are used up. Add a way to pay, then continue this job.', link: `${HOME}/connect/claude/pay` }
@@ -108,7 +114,7 @@ const TOOLS = {
   answer_question: ['Answer Groovy’s question', false, false, obj({ job: str('The job'), question: str('The question’s id'), answer: str('The answer') }, ['job', 'question', 'answer']), JOB, a => { const j = find(a.job), i = a.question.slice(1); run(j); if (j.held === `ask:${i}`) { j.answers[i] = a.answer; j.held = null; j.last = Date.now(); changed() } return jobOut(view(j)) }],
   continue_job: ['Continue a paused Groovy job', false, false, obj({ job: str('The job') }, ['job']), JOB, a => { const j = find(a.job); run(j); if (j.held === 'credits' || j.held === 'app') { credits = true; j.held = null; j.last = Date.now(); changed() } return jobOut(view(j)) }],
   stop_job: ['Stop a Groovy job', false, true, obj({ job: str('The job') }, ['job']), JOB, a => { const j = find(a.job); run(j); j.end ??= 'stopped'; j.held = null; changed(); return jobOut(view(j)) }],
-  run_test: ['Run the first test', false, false, obj({ computer: str('This computer’s host name') }), JOB, a => jobOut(view(make('test', a)))],
+  run_test: ['Run the first test', false, false, obj({ computer: str('This computer’s host name') }), JOB, a => jobOut(view(make(process.env.START === 'yes' ? 'yes' : 'test', a)))],
   setup_status: ['See if Groovy is ready', true, false, obj({ computer: str('This computer’s host name') }), any('setup'), () => { const app = process.env.START !== 'app'
     const setup = { ready: app, steps: [{ id: 'account', done: true, text: 'Signed in' }, { id: 'app', done: app, text: app ? 'The Groovy app is running on this Mac' : 'Get the Groovy app for this Mac', link: `${HOME}/connect/claude/app` }, { id: 'workers', done: app, text: app ? 'Claude, Codex and Grok are ready' : 'Workers are set up when the app is running' }, { id: 'credits', done: credits, text: credits ? '$9.59 of credit left' : 'Your free credits are used up', link: `${HOME}/connect/claude/pay` }],
       computer: { id: 'c1', name: 'MacBook', online: app }, clis: { claude: true, codex: true, grok: true }, workers: [{ id: 'w1', name: 'Claude', who: 'claude', ownLogin: true }, { id: 'w2', name: 'Codex', who: 'codex', ownLogin: true }, { id: 'w3', name: 'Grok', who: 'grok', ownLogin: true }],

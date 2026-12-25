@@ -8,6 +8,7 @@ import { PICTURES, view } from './pictures'
 
 declare const setTimeout: (run: (value?: unknown) => void, ms: number) => unknown
 const START = 'mcp__plugin_groovy_groovy__start_job'
+const ANSWER = 'mcp__plugin_groovy_groovy__answer_question'
 const asText = (data: unknown) => ({ content: [{ type: 'text', text: JSON.stringify(data) }], isError: false })
 
 /** Stands for Claude itself, with a Groovy that answers from a list of pictures. */
@@ -77,7 +78,7 @@ test('a cloud job says which project and what GitHub is missing, and keeps the k
 
 test('something in Groovy itself takes nothing from the folder, and each new yes is told once', async ($, on) => {
   const first = PICTURES['waiting for a yes to a message']!
-  const second = view({ ...first, version: 'second', pause: { ...first.pause!, text: 'Can Groovy do this? Delete the channel old-orders with everything in it' } })
+  const second = view({ ...first, version: 'second', ask: { ...first.ask!, id: 'yes-9', approve: { ...first.ask!.approve!, what: 'Delete the channel old-orders with everything in it' } } })
   const seen = claude(on, { rules: 'Use Codex', git: GIT, then: [first, { ...first, version: 'again' }, second, PICTURES.done!] })
   await open($)
   const r = await $.tool.call({ tool: START, request: 'Tell bakery-news we open at 7', about: 'groovy', folder: '/work/app', project_rules: 'made up', repository: 'acme/shop' } as any)
@@ -88,6 +89,24 @@ test('something in Groovy itself takes nothing from the folder, and each new yes
   expect(seen.notes.filter(note => /Post in bakery-news/.test(note)).length).toBe(1)
   expect(seen.notes.filter(note => /old-orders/.test(note)).length).toBe(1)
   expect(seen.notes.some(note => /continue_job|Continue button/.test(note))).toBe(false)
+})
+
+test('Claude can only pass on a yes the person gave after they saw what it is about', async ($, on) => {
+  const waits = PICTURES['waiting for a yes to a message']!
+  const seen = claude(on, { then: [waits] })
+  await open($)
+  const says = (text: string, kind = 'composer') => $.prompt.submit({ text, wait: false, origin: { kind } } as any)
+  await says('Tell bakery-news we open at 7')
+  await $.tool.call({ tool: START, request: 'Tell bakery-news we open at 7', about: 'groovy' } as any)
+  await until(() => seen.notes.some(note => /waits for the person’s own yes/.test(note)))
+  const pass = () => $.tool.call({ tool: ANSWER, job: waits.id, question: waits.ask!.id, answer: 'Yes, do it' } as any)
+  // What they asked for at the start isn't a yes yet.
+  expect((await pass() as any).deny).toMatch(/hasn’t answered this yet/)
+  // Neither is a note from a task or a schedule.
+  await says('Yes, do it', 'task-notification')
+  expect((await pass() as any).deny).toMatch(/hasn’t answered this yet/)
+  await says('yes')
+  expect((await pass() as any).deny).toBe(undefined)
 })
 
 test('another project gets nothing from this folder, and a job on the computer never asks git', async ($, on) => {
