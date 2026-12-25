@@ -24,7 +24,9 @@ export type JobAsk = {
 export type JobPause = {
   reason: "credits" | "plan" | "app_offline" | "update_app" | "sign_in" | "no_workers" | "problem"
     /** A cloud job costs money: somebody has to say yes on Groovy's own page. */
-    | "approve_cloud" | "connect_github";
+    | "approve_cloud" | "connect_github"
+    /** Groovy wants to send, publish or delete something, or needs an account. Only the person can do that, on Groovy's page. */
+    | "approve_action" | "connect_account";
   text: string;
   /** Opens one page directly. Absent when there is nothing to do in the browser. */
   link?: string;

@@ -1,10 +1,13 @@
 ---
-description: Hand a job to Groovy, which splits it between Claude, Codex and Grok on this computer and brings back one answer. Use it when the person says "use Groovy", "ask Groovy", "give this to Groovy" or "with Groovy", names two or more workers for one job ("Codex builds it and Claude tests it"), or asks about a Groovy job, rule or model. Do not use it for anything else.
+description: Hand a job to the person's own Groovy. It splits project work between Claude, Codex and Grok on this computer, and it can read and manage what lives in their Groovy, such as channels, Minds, schedules, email, connected accounts and memory. Use it when the person says "use Groovy", "ask Groovy", "give this to Groovy" or "with Groovy", names two or more workers for one job ("Codex builds it and Claude tests it"), or asks about their Groovy channels, Minds, schedules, jobs, rules or model. Do not use it for anything else.
 ---
 
 # Groovy
 
-Groovy plans a job, gives each part to a worker on the person's own computer (Claude, Codex or Grok), checks the result and brings back one answer.
+This is the person's own Groovy, with everything it has in the Groovy app. It does two kinds of jobs and brings back one answer:
+
+- **Work on a project.** Groovy plans the job, gives each part to a worker on the person's own computer (Claude, Codex or Grok) and checks the result.
+- **Something in Groovy.** Groovy reads or changes it itself: channels and their messages, Minds, workers, schedules, email, connected accounts such as Gmail, memory, dashboards and websites.
 
 ## When not to use it
 
@@ -16,8 +19,9 @@ Groovy plans a job, gives each part to a worker on the person's own computer (Cl
 Call `start_job` once with:
 
 - `request`: what the person asked for, in their words. Add facts from this conversation only if the job can't be done without them. Never add keys, passwords or file contents.
-- `folder`: the full path of the open folder.
-- `project_rules`: the text of `GROOVY.md` in that folder, if the file exists. At most 8,000 characters.
+- `about`: `groovy` when the job needs no files from this folder ("What's new in my channels?", "Create a Mind for support"). Leave it out for work on the project. A job can do both: then leave it out too.
+- `folder`: the full path of the open folder. Leave it out when `about` is `groovy`.
+- `project_rules`: the text of `GROOVY.md` in that folder, if the file exists. At most 8,000 characters. Not when `about` is `groovy`.
 - `computer`: what the command `hostname` prints. In Claude Code with the panel you can leave it out.
 - `model`: only if the person named a model for Groovy itself.
 - `follow_up_to`: the id of the last job, if this continues it.
@@ -48,9 +52,13 @@ The job then waits for a yes to its price. Only the person can give it, on the p
 ## While it runs
 
 - **A question** (`ask`): show the question and its choices. Pass the person's own answer on with `answer_question`. Never answer for them.
-- **A pause** (`pause`): show the text and the link. When the person says it is done, call `continue_job`.
+- **A yes on Groovy's page** (`pause` with the reason `approve_action`): Groovy wants to send, publish or delete something, or start something that runs later. Show the text and the link. Only the person can say yes, there. The job goes on by itself, so don't call `continue_job`. If they tell you "yes" here, point them to the link.
+- **An account to connect** (`pause` with the reason `connect_account`): Groovy needs an account such as Gmail, or a new sign-in. Show the text and the link. The person signs in there and the job goes on by itself.
+- **Any other pause** (`pause`): show the text and the link. When the person says it is done, call `continue_job`.
 - **Stop**: call `stop_job` only when the person asks.
 - Don't change files in that folder until the job ends. The workers are in there. (A cloud job works on its own copy, so there you can go on.)
+
+"Connect my Gmail with Groovy" is a job too: start it with `about` set to `groovy`. Groovy then shows the person where to sign in.
 
 ## Rules and models
 

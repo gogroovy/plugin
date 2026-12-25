@@ -73,6 +73,23 @@ test('a job in the cloud waits for a yes on Groovy’s page, and nothing here ca
   }
 })
 
+test('what Groovy wants to send, and an account it needs, is decided on Groovy’s page', async ($, on) => {
+  let job = PICTURES['waiting for a yes to a message']!
+  holding(on, () => ({ job }))
+  for (const [picture, label] of [['waiting for a yes to a message', 'See it and decide'], ['waiting for an account', 'Connect it']] as const) {
+    job = PICTURES[picture]!
+    for (const surface of SURFACES) {
+      const ui = await $.ui.mount({ ...above, surface } as any)
+      expect(!!(await ui.find({ type: 'Text', text: job.pause!.text }))).toBe(true)
+      const open = await ui.find(surface === 'terminal' ? { key: 'open' } : { type: 'Link' })
+      expect(JSON.stringify(open).includes(label)).toBe(true)
+      // There is no yes here, and nothing to continue.
+      expect(!!(await ui.find({ key: 'continue' })) || !!(await ui.find({ key: 'yes' }))).toBe(false)
+      await ui.unmount()
+    }
+  }
+})
+
 test('with the panel closed, one row says what is happening and brings it back', async ($, on) => {
   let isOpen = false
   holding(on, () => ({ job: view(), isOpen }))

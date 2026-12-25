@@ -11,11 +11,21 @@ You see every step, and one answer comes back.
 
 > Add Google sign-in to my app. Use Groovy.
 
+It's your own Groovy, with everything it has in the app. So it also works with what isn't in a folder:
+
+> Ask Groovy what's new in my channels.
+>
+> Create a Mind that answers support questions, and give it the support channel. Use Groovy.
+>
+> Connect my Gmail with Groovy and tell me who is waiting for an answer.
+
+Groovy reads and prepares things by itself. Before it sends, publishes or deletes something, or starts something that runs later, it waits for your yes on Groovy's page. Claude and Grok can't say yes for you. When it needs an account, such as Gmail, you connect it there too, and the job goes on.
+
 ## What you need
 
 - A Groovy account. New accounts start with free credits.
-- The Groovy app for your computer. It runs the workers. `/groovy:setup` shows you where to get it.
-- At least one of Claude Code, Codex or Grok, signed in on that computer. Groovy uses the logins you already have.
+- For work on a project: the Groovy app for your computer. It runs the workers. `/groovy:setup` shows you where to get it.
+- For that too: at least one of Claude Code, Codex or Grok, signed in on that computer. Groovy uses the logins you already have.
 
 ## Commands
 
@@ -48,7 +58,7 @@ If your account has Groovy Cloud, you can say "do it in the cloud". One Codex or
 
 The plugin talks to one place: `https://www.gogroovy.ai`. The only thing it needs is your Groovy sign-in, which you give in your browser.
 
-When you start a job it sends your request, the path of the open folder, your computer's name, and the text of `GROOVY.md` if there is one. It doesn't read or send your other files or the rest of your conversation. For a job in the cloud it also sends the name of the GitHub repository and the branch, and how many changes GitHub doesn't have yet. Only the numbers, not the changes. The Groovy app on your computer gives the work to your workers, and they work in that folder.
+When you start a job it sends your request, the path of the open folder, your computer's name, and the text of `GROOVY.md` if there is one. For something in Groovy itself, such as a channel, it leaves out the folder and `GROOVY.md`. It doesn't read or send your other files or the rest of your conversation. For a job in the cloud it also sends the name of the GitHub repository and the branch, and how many changes GitHub doesn't have yet. Only the numbers, not the changes. The Groovy app on your computer gives the work to your workers, and they work in that folder.
 
 While a job runs, the plugin asks Groovy for the latest steps. That uses no AI. When a job needs you or ends, it leaves Claude a short note. While a worker is changing files, it asks Claude not to edit the same folder.
 

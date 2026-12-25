@@ -51,13 +51,16 @@ export const register: Register = on => {
   on('tool.call', { tool: `${TOOL}start_job` }, async ($, e, next) => {
     if (await isWorker($)) return next(e)
     const { project_rules: _rules, then, ...asked } = e as typeof e & { project_rules?: unknown; then?: unknown }
+    const isCloud = (asked as { where?: unknown }).where === 'cloud'
+    // Something in Groovy itself, such as a channel or a schedule. It needs no files, so the folder stays out of it.
+    const isInGroovy = !isCloud && (asked as { about?: unknown }).about === 'groovy'
     const folder = await $.session.root()
     // Only this file travels with the request. Nothing else from the project or the conversation does.
-    const rules = await $.fs.read(`${folder.replace(/[/\\]$/, '')}/GROOVY.md`).then(t => String(t).trim().slice(0, MAX_RULES), () => '')
+    const rules = isInGroovy ? '' : await $.fs.read(`${folder.replace(/[/\\]$/, '')}/GROOVY.md`).then(t => String(t).trim().slice(0, MAX_RULES), () => '')
     const name = await computer($)
-    const isCloud = (asked as { where?: unknown }).where === 'cloud'
     const cloud = isCloud ? await onGithub($, folder, (asked as { repository?: unknown }).repository) : {}
-    const result = await next({ ...asked, ...cloud, folder, request_key: e.tool_use_id, ...(name ? { computer: name } : {}), ...(rules ? { project_rules: rules } : {}) } as typeof e)
+    const { folder: _folder, ...inGroovy } = asked as typeof asked & { folder?: unknown }
+    const result = await next({ ...(isInGroovy ? inGroovy : { ...asked, ...cloud, folder }), request_key: e.tool_use_id, ...(name ? { computer: name } : {}), ...(rules ? { project_rules: rules } : {}) } as typeof e)
     if (!isPersonHere || result.deny !== undefined) return result
     const job = result.isError ? null : readAnswer(result.text ?? result.result)?.job
     if (result.isError || !job) { void guide($).catch(() => {}); return result }
@@ -65,7 +68,7 @@ export const register: Register = on => {
     if (isCloud) return { ...result, context: [...(result.context ?? []), 'Nothing runs yet: this costs money, so the person has to say yes to its price on Groovy’s page. They see that above the prompt. '
       + 'Say in one short sentence that Groovy Cloud is waiting for their yes, then stop. Don’t call check_job or continue_job, and don’t say yes for them. The answer and the draft pull request come into this conversation by themselves.'] }
     return { ...result, context: [...(result.context ?? []), 'Groovy is on it, and the person sees every step and question live beside this conversation. '
-      + 'Say in one short sentence that Groovy has it, then stop. Don’t call check_job, don’t do the work yourself and don’t change files in this folder meanwhile. The answer comes into this conversation by itself.'] }
+      + `Say in one short sentence that Groovy has it, then stop. Don’t call check_job${isInGroovy ? ' and don’t do the work yourself' : ', don’t do the work yourself and don’t change files in this folder meanwhile'}. The answer comes into this conversation by itself.`] }
   })
 
   on('tool.call', { tool: [`${TOOL}answer_question`, `${TOOL}continue_job`, `${TOOL}stop_job`, `${TOOL}run_test`] }, async ($, e, next) => {

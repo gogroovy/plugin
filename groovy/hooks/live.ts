@@ -16,6 +16,8 @@ export const isStopping = atom({ plugin: 'groovy', key: 'isStopping' } as const,
 export const sending = atom({ plugin: 'groovy', key: 'sending' } as const, '')
 
 export const PANE = 'groovy'
+/** The person does these on Groovy's page, and the job then goes on by itself. Nothing here can say yes for them. */
+export const goesOnByItself = (job: JobView) => job.pause?.reason === 'approve_cloud' || job.pause?.reason === 'approve_action' || job.pause?.reason === 'connect_account'
 export const isOver = (job: JobView) => job.state === 'done' || job.state === 'failed' || job.state === 'stopped'
 
 /** Everything a drawing needs. */
@@ -112,7 +114,7 @@ async function ended($: EngineInterface, job: JobView) {
 /** Says once that something is needed. The person sees it above the prompt. */
 function notice($: EngineInterface, job: JobView) {
   const ask = job.ask && !answered.has(job.ask.id) ? job.ask : undefined
-  const about = ask ? `ask:${ask.id}` : job.pause ? `pause:${job.id}:${job.pause.reason}` : ''
+  const about = ask ? `ask:${ask.id}` : job.pause ? `pause:${job.id}:${job.pause.reason}${goesOnByItself(job) ? `:${job.pause.text}` : ''}` : ''
   if (about === noted) return
   noted = about
   if (ask) {
@@ -120,6 +122,10 @@ function notice($: EngineInterface, job: JobView) {
       + `If their next message answers it, call answer_question with job ${job.id}, question ${ask.id} and their answer. Don’t answer for them.`)
   } else if (job.pause?.reason === 'approve_cloud') {
     tell($, `Groovy waits for the person’s yes to the price of “${job.title}”. They see it above the prompt and answer on Groovy’s page. The job then starts by itself: call nothing, and don’t answer for them.`)
+  } else if (job.pause?.reason === 'approve_action') {
+    tell($, `“${job.title}”: ${job.pause.text} They see it above the prompt and decide on Groovy’s page. The job then goes on by itself: call nothing, and don’t answer for them.`)
+  } else if (job.pause?.reason === 'connect_account') {
+    tell($, `“${job.title}”: ${job.pause.text} The person does that on Groovy’s page, from the button above the prompt. The job then goes on by itself: call nothing, and don’t handle sign-ins for them.`)
   } else if (job.pause) {
     tell($, `Groovy paused the job “${job.title}”: ${job.pause.text} The person sees this above the prompt with a Continue button. Don’t handle payments or sign-ins for them.`)
   }

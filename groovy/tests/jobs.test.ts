@@ -75,6 +75,21 @@ test('a cloud job says which project and what GitHub is missing, and keeps the k
   expect(seen.notes.some(note => /continue_job|Continue button/.test(note))).toBe(false)
 })
 
+test('something in Groovy itself takes nothing from the folder, and each new yes is told once', async ($, on) => {
+  const first = PICTURES['waiting for a yes to a message']!
+  const second = view({ ...first, version: 'second', pause: { ...first.pause!, text: 'Can Groovy do this? Delete the channel old-orders with everything in it' } })
+  const seen = claude(on, { rules: 'Use Codex', git: GIT, then: [first, { ...first, version: 'again' }, second, PICTURES.done!] })
+  await open($)
+  const r = await $.tool.call({ tool: START, request: 'Tell bakery-news we open at 7', about: 'groovy', folder: '/work/app', project_rules: 'made up', repository: 'acme/shop' } as any)
+  const { about, folder, project_rules, folder_state, computer } = seen.started[0]
+  expect(JSON.stringify([about, folder, project_rules, folder_state, computer])).toBe(JSON.stringify(['groovy', undefined, undefined, undefined, 'my-mac']))
+  expect(/don’t change files/.test((r as any).context.join(' '))).toBe(false)
+  await until(() => seen.notes.some(note => /finished/.test(note)))
+  expect(seen.notes.filter(note => /Post in bakery-news/.test(note)).length).toBe(1)
+  expect(seen.notes.filter(note => /old-orders/.test(note)).length).toBe(1)
+  expect(seen.notes.some(note => /continue_job|Continue button/.test(note))).toBe(false)
+})
+
 test('another project gets nothing from this folder, and a job on the computer never asks git', async ($, on) => {
   const seen = claude(on, { git: GIT, then: [PICTURES.done!] })
   await open($)

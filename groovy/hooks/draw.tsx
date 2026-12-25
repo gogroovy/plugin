@@ -2,7 +2,7 @@
 import type { ElementConstructor, On } from 'claude-code'
 
 import type { Part } from './bar'
-import { areYouSure, go, hasEvenBoxes, hide, isOver, openNext, page, PANE, picture, reply, show, signIn, startTest, stop } from './live'
+import { areYouSure, go, hasEvenBoxes, hide, goesOnByItself, isOver, openNext, page, PANE, picture, reply, show, signIn, startTest, stop } from './live'
 import { COLOR, NAME, time } from './look'
 import { MARK_PNG } from './mark'
 import { isPage } from './groovy'
@@ -61,7 +61,7 @@ export const draw = (on: On) => {
     const done = job.steps.filter(s => s.state === 'done').length
     const status = job.state === 'done' ? 'Finished' : job.state === 'failed' ? 'Didn’t finish' : job.state === 'stopped' ? 'Stopped'
       : !isLive ? 'Reconnecting'
-      : job.state === 'asking' || job.pause?.reason === 'approve_cloud' ? 'Waiting for you' : job.state === 'paused' ? 'Paused'
+      : job.state === 'asking' || goesOnByItself(job) ? 'Waiting for you' : job.state === 'paused' ? 'Paused'
       : total === 0 ? 'Choosing who does what' : `Step ${Math.min(done + 1, total)} of ${total}`
     const tone = job.state === 'done' ? COLOR.good : job.state === 'failed' ? COLOR.bad : isWaiting || !isLive ? COLOR.you : COLOR.groovy
 
@@ -86,7 +86,7 @@ export const draw = (on: On) => {
     const quiet = (s: JobStep, i: number) => {
       const isDone = s.state === 'done', isBad = s.state === 'problem'
       const words = isDone || isBad ? s.result ?? s.title : s.title
-      const right = isDone ? time(s.seconds) : isBad ? 'didn’t finish' : s.state === 'stopped' ? 'stopped' : s.state === 'queued' ? 'up next' : s.added ? 'added' : ''
+      const right = isDone ? time(s.seconds) : isBad ? 'didn’t finish' : s.state === 'stopped' ? 'stopped' : s.state === 'queued' ? s.result ? 'needs your yes' : 'up next' : s.added ? 'added' : ''
       return (
         <Box key={s.id} flexDirection="column">
           <Box justifyContent="space-between" width={wide}>
@@ -266,6 +266,16 @@ export const draw = (on: On) => {
             <Button key="no" hotkey={isTerminal && isPage(link) ? '2' : '1'} onPress={async () => { await stop($, job) }}>Don’t run it</Button>
             {isTerminal && <Text dimColor>{isPage(link) ? 'press 1 or 2' : 'press 1'}</Text>}
           </Box>
+        </Box>
+      )
+      if (goesOnByItself(job)) return (
+        <Box flexDirection="column" borderStyle="round" borderColor={COLOR.you} paddingX={1}>
+          <Text><Text bold color={COLOR.groovy}>Groovy</Text><Text dimColor>{reason === 'connect_account' ? ' needs an account' : ' needs your yes'}</Text></Text>
+          <Text bold wrap="wrap">{text}</Text>
+          {isPage(link) && <Box gap={2}>
+            {open('open', reason === 'connect_account' ? 'Connect it' : 'See it and decide', link, async () => { await page($, link) })}
+            {isTerminal && <Text dimColor>press 1</Text>}
+          </Box>}
         </Box>
       )
       return (
