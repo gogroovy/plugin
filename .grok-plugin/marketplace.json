@@ -1,0 +1,12 @@
+{
+  "name": "gogroovy",
+  "owner": { "name": "Groovy", "url": "https://www.gogroovy.ai" },
+  "description": "Groovy for Grok Build",
+  "plugins": [
+    {
+      "name": "groovy",
+      "source": "./groovy",
+      "description": "Manage all your coding agents inside Grok. Groovy picks who does what between Claude, Codex and Grok, passes the context along, and keeps all the work in one workspace."
+    }
+  ]
+}

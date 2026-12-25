@@ -1,0 +1,12 @@
+{
+  "name": "groovy",
+  "version": "0.1.0",
+  "description": "Manage all your coding agents inside Grok. Groovy picks who does what between Claude, Codex and Grok, passes the context along, and keeps all the work in one workspace.",
+  "author": {
+    "name": "Groovy",
+    "url": "https://www.gogroovy.ai"
+  },
+  "homepage": "https://www.gogroovy.ai",
+  "license": "MIT",
+  "keywords": ["groovy", "gogroovy", "groovy agents"]
+}

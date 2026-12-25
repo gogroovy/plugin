@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "groovy": {
+      "type": "http",
+      "url": "https://www.gogroovy.ai/api/plugin/mcp",
+      "headers": {
+        "X-Groovy-Plugin": "0.1.0",
+        "X-Groovy-Worker": "${GROOVY_WORKER:-}"
+      }
+    }
+  }
+}
